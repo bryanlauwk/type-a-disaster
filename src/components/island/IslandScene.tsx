@@ -41,6 +41,7 @@ import { Surroundings } from "./Surroundings";
 import { Park, parkLayout } from "./Park";
 import { PropField, naturePlacements } from "./Props";
 import { DustPool } from "./fx/dust";
+import { FootprintPool } from "./fx/footprints";
 import { env } from "./fx/env";
 import { PostFX } from "./fx/PostFX";
 import { LabelOverlay, LabelProjector, type LabelRegistry, type LabelSpec } from "./fx/Labels";
@@ -469,6 +470,7 @@ function IslandScene({
           <PropField placements={nature} />
           <Park tiles={world.tiles} layout={park} />
           <DustPool />
+          <FootprintPool />
           <ActLight />
           {act && reveal && (
             <ActSpectacle

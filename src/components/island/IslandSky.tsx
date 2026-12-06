@@ -169,8 +169,9 @@ export function IslandSky({
       // Aerial haze: distant ground fades into the sky, warmer towards dusk.
       const camDist = controls ? camera.position.distanceTo(controls.target) : 80;
       // Haze starts past what you're looking at and thickens towards the horizon.
-      fog.near = camDist * (w.ash ? 0.3 : raining ? 0.6 : 0.95);
-      fog.far = fog.near + (w.ash ? 60 : raining ? 110 : 230) + camDist * 1.2;
+      const storm = w.storm ? 1 : 0;
+      fog.near = camDist * (w.ash ? 0.22 : storm ? 0.3 : raining ? 0.45 : 0.95);
+      fog.far = fog.near + (w.ash ? 45 : storm ? 60 : raining ? 85 : 230) + camDist * (raining ? 0.8 : 1.2);
       // The park map is a clear survey: no haze.
       fog.near += env.blueprint * 400;
       fog.far += env.blueprint * 600;

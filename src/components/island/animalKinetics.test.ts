@@ -78,3 +78,20 @@ test("per-animal variation stays within a few percent", () => {
   }
   expect(agentVariation(0).size).not.toBe(agentVariation(1).size);
 });
+
+import { approachSpeed, footStrike } from "./animalKinetics";
+
+test("stopping tapers near a halt instead of a constant brake", () => {
+  const fast = 2 - approachSpeed(2, 0, 1, 0.1, 2);
+  const slow = 0.4 - approachSpeed(0.4, 0, 1, 0.1, 2);
+  expect(slow).toBeLessThan(fast);
+  expect(approachSpeed(0.05, 0, 1, 0.1, 2)).toBe(0);
+  expect(approachSpeed(1, 2, 1, 0.1, 2)).toBeCloseTo(1.1);
+});
+
+test("a foot strikes twice per gait cycle", () => {
+  let strikes = 0;
+  for (let ph = 0; ph < Math.PI * 4; ph += 0.1) if (footStrike(ph, ph + 0.1)) strikes++;
+  expect(strikes).toBe(4);
+  expect(footStrike(1, 1.05)).toBe(false);
+});

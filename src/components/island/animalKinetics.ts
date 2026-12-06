@@ -139,3 +139,20 @@ export function agentVariation(seed01: number) {
   const u = clamp01(seed01) * 2 - 1;
   return { size: 1 + u * 0.06, cadence: 1 - u * 0.08 };
 }
+
+/**
+ * Next speed towards a target. Speeding up is linear; slowing down tapers as
+ * the animal nears a halt, so it brakes and settles instead of stopping dead.
+ */
+export function approachSpeed(speed: number, want: number, accel: number, dt: number, walk: number) {
+  if (want >= speed) return Math.min(want, speed + accel * dt);
+  const taper = 0.3 + 0.7 * clamp01(speed / Math.max(0.01, walk));
+  const next = Math.max(want, speed - accel * taper * dt);
+  return want === 0 && next < walk * 0.03 ? 0 : next;
+}
+
+/** True on the frame a foot comes down (gait phase crosses a step boundary). */
+export function footStrike(prevPhase: number, phase: number) {
+  const step = Math.PI; // two strikes per cycle: left then right
+  return Math.floor(phase / step) !== Math.floor(prevPhase / step) && phase > prevPhase;
+}

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { WET } from "./fx/env";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import META from "./dinoSkins.meta.json";
@@ -176,6 +177,7 @@ float shellH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 4375
 function patch(material: THREE.Material, bake: THREE.DataTexture, shell?: Shell) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uBake = { value: bake };
+    shader.uniforms.uWet = WET;
     if (shell) {
       shader.uniforms.uShellAt = { value: shell.at };
       shader.uniforms.uShellLen = { value: shell.len };
@@ -217,7 +219,14 @@ function patch(material: THREE.Material, bake: THREE.DataTexture, shell?: Shell)
       );
     if (shader.fragmentShader.includes("#include <map_fragment>"))
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", `#include <common>\n${FRAG_PARS}${shell ? SHELL_FRAG : ""}`)
+        .replace(
+          "#include <common>",
+          `#include <common>\nuniform float uWet;\n${FRAG_PARS}${shell ? SHELL_FRAG : ""}`,
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          "#include <roughnessmap_fragment>\n\troughnessFactor = mix(roughnessFactor, 0.35, uWet * smoothstep(-0.2, 0.6, vRestN.y));",
+        )
         .replace(
           "#include <map_fragment>",
           `#include <map_fragment>

@@ -8,4 +8,4 @@
 - [x] Match locomotion clip phases and add turn-aware weight transfer
 - [x] Validate dinosaur gait helpers, ecology regressions, and the live 3D scene- [x] Merge shared shape and hidden-slot code across animals, buildings and eruption
 - [x] Add breathing, level-gaze head motion, per-animal variation and colour grading
-- [ ] Footprints, brake-and-settle stops, belly/back shading, wet sheen (not started)
+- [x] Footprints, step dust, smoother stops, back/belly shading, rain sheen, thicker weather haze

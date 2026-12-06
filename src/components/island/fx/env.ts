@@ -22,3 +22,6 @@ export const env = {
   /** 0–100: how far the Upside Down has broken through. */
   rift: 0,
 };
+
+/** 0 dry to 1 soaked: rises in rain and dries slowly after. Shared by animal shaders. */
+export const WET = { value: 0 };

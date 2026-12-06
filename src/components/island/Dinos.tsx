@@ -2,7 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { HIDDEN, unitGeometry } from "./shared/geometry";
-import { agentVariation, breathScale, headStabilize } from "./animalKinetics";
+import {
+  agentVariation,
+  approachSpeed,
+  breathScale,
+  footStrike,
+  headStabilize,
+} from "./animalKinetics";
+import { printBus } from "./fx/footprints";
 import { hash } from "@/lib/island/rng";
 import { SPECIES_DEFS, tuned } from "@/lib/island/species";
 import { geography } from "@/lib/island/terrain";
@@ -25,7 +32,7 @@ import { surgeBus } from "./Tsunami";
 import { eruptBus } from "./Eruption";
 import { dustBus } from "./fx/dust";
 import { newGroup, panic, slotOf, stepGroup, type HerdGroup } from "./herds";
-import { env } from "./fx/env";
+import { env, WET } from "./fx/env";
 import { lifeBus } from "./lifeBus";
 import {
   advanceGaitPhase,
@@ -393,6 +400,29 @@ function jointRotation(a: Anim, ag: Agent, t: number, gait: string): THREE.Matri
   }
 }
 
+/** Darker back, paler belly, and a wet sheen in rain, for the primitive animals. */
+function countershadeAndWet(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uWet = WET;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vUp;")
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n\tvUp = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal).y;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vUp;\nuniform float uWet;")
+      .replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\n\tdiffuseColor.rgb *= mix(1.14, 0.86, vUp * 0.5 + 0.5) * (1.0 - uWet * 0.18);",
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        "#include <roughnessmap_fragment>\n\troughnessFactor = mix(roughnessFactor, 0.32, uWet * smoothstep(-0.2, 0.6, vUp));",
+      );
+  };
+}
+
 let nextId = 1;
 
 function landTile(
@@ -667,7 +697,11 @@ export function Dinos({ world, getPhase }: { world: WorldState; getPhase: () => 
     [],
   );
   const material = useMemo(
-    () => new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, flatShading: true }),
+    () => {
+      const m = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, flatShading: true });
+      countershadeAndWet(m);
+      return m;
+    },
     [],
   );
   const meshes = useRef<Record<string, THREE.InstancedMesh | null>>({});
@@ -697,6 +731,8 @@ export function Dinos({ world, getPhase }: { world: WorldState; getPhase: () => 
     const list = agents.current;
     const hunters: typeof lifeBus.hunters = [];
     const wet = seasonOf(w.day) === "wet";
+    // Coats soak quickly in rain and dry off over a minute or so.
+    WET.value += ((env.raining ? 1 : 0) - WET.value) * Math.min(1, dt * (env.raining ? 0.25 : 0.04));
 
     // Scripted runs join the scene as a pack in formation.
     while (lifeBus.runs.length) {
@@ -1181,8 +1217,7 @@ export function Dinos({ world, getPhase }: { world: WorldState; getPhase: () => 
       const fatigueLimit = 1 - a.fatigue * 0.28;
       want *= fatigueLimit;
       const accel = ((want > a.speed ? 1.6 : 2.6) * walk * (running ? 2 : 1)) / (0.6 + len * 0.12);
-      a.speed += Math.max(-accel * dt, Math.min(accel * dt, want - a.speed));
-      if (want === 0 && a.speed < walk * 0.08) a.speed = 0;
+      a.speed = approachSpeed(a.speed, want, accel, dt, walk);
       if (model.gait === "fly" || model.gait === "swim") {
         // Flyers and swimmers glide on: bank round smoothly.
         a.yaw += err * Math.min(1, dt * 1.6);
@@ -1254,12 +1289,35 @@ export function Dinos({ world, getPhase }: { world: WorldState; getPhase: () => 
       if (model.gait === "fly" || model.gait === "swim") {
         a.phase = (a.phase + dt * (model.gait === "fly" ? 4.6 : 2.1)) % (Math.PI * 2);
       } else {
+        const prevPhase = a.phase;
         const moved = Math.hypot(a.x - stepX, a.z - stepZ);
         a.phase = advanceGaitPhase(
           a.phase,
           moved,
           strideLengthFor(gaitFamily(a.sp, model.gait), len, running),
         );
+        // Big animals press prints into soft ground and puff dust off dry ground on each step.
+        const turned = (a.phase - prevPhase + Math.PI * 2) % (Math.PI * 2);
+        if (len > 0.9 && moved > 0 && footStrike(prevPhase, prevPhase + turned)) {
+          const ti = tileAtWorld(a.x, a.z);
+          const ft = ti >= 0 ? w.tiles[ti] : null;
+          if (ft && !ft.water) {
+            const soft =
+              ft.flood ||
+              WET.value > 0.4 ||
+              ft.biome === "beach" ||
+              ft.biome === "wetland" ||
+              ft.biome === "mangrove" ||
+              ft.biome === "ash";
+            const side = Math.floor(a.phase / Math.PI) % 2 ? 1 : -1;
+            const off = len * 0.12 * side;
+            const fx = a.x + Math.cos(a.yaw) * off;
+            const fz = a.z - Math.sin(a.yaw) * off;
+            const fy = Math.max(0, heightAt(w.tiles, fx, fz));
+            if (soft) printBus.emit(fx, fy, fz, Math.min(0.5, 0.08 + len * 0.09), a.yaw);
+            else if (!running) dustBus.emit(fx, fy, fz, Math.min(0.9, 0.12 + len * 0.15));
+          }
+        }
       }
       const ground = heightAt(w.tiles, a.x, a.z);
       if (model.gait === "fly") {
