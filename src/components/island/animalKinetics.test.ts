@@ -51,3 +51,30 @@ describe("animal kinetics", () => {
     expect(phaseMatchedTime(0.75, 1, 2)).toBeCloseTo(1.5);
   });
 });
+import { agentVariation, breathScale, headStabilize } from "./animalKinetics";
+
+test("breathing stays subtle and bigger animals breathe slower", () => {
+  for (let t = 0; t < 10; t += 0.3) {
+    const b = breathScale(t, 0.3, 4);
+    expect(b).toBeGreaterThan(0.98);
+    expect(b).toBeLessThan(1.02);
+  }
+  // At a quarter of a small animal's period it is near peak; a big one is not yet.
+  const small = 2.2 + Math.sqrt(0.5) * 1.4;
+  expect(breathScale(small / 4, 0, 0.5)).toBeGreaterThan(breathScale(small / 4, 0, 9));
+});
+
+test("head counters body lean and bob", () => {
+  expect(headStabilize(0.2, 0)).toBeLessThan(0);
+  expect(headStabilize(0, 0.05)).toBeLessThan(0);
+  expect(headStabilize(0, 0)).toBe(-0);
+});
+
+test("per-animal variation stays within a few percent", () => {
+  for (const s of [0, 0.25, 0.5, 1]) {
+    const v = agentVariation(s);
+    expect(Math.abs(v.size - 1)).toBeLessThanOrEqual(0.0600001);
+    expect(Math.abs(v.cadence - 1)).toBeLessThanOrEqual(0.0800001);
+  }
+  expect(agentVariation(0).size).not.toBe(agentVariation(1).size);
+});

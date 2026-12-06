@@ -122,3 +122,20 @@ export function updateFatigue(fatigue: number, effort: number, dt: number) {
   const rate = target > fatigue ? 0.1 : 0.18;
   return clamp01(fatigue + (target - fatigue) * (1 - Math.exp(-rate * dt)));
 }
+
+/** Resting chest swell: slower, shallower breaths for bigger bodies. */
+export function breathScale(t: number, seed: number, bodyLength: number) {
+  const period = 2.2 + Math.sqrt(Math.max(0, bodyLength)) * 1.4;
+  return 1 + 0.014 * Math.sin((t / period) * Math.PI * 2 + seed * 6.283);
+}
+
+/** Head pitch that cancels part of the body's lean and bob so the gaze stays level. */
+export function headStabilize(bodyLean: number, pelvisLift: number) {
+  return -bodyLean * 0.7 - pelvisLift * 1.5;
+}
+
+/** Small per-animal differences so a herd never moves in lockstep. */
+export function agentVariation(seed01: number) {
+  const u = clamp01(seed01) * 2 - 1;
+  return { size: 1 + u * 0.06, cadence: 1 - u * 0.08 };
+}

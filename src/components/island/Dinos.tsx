@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { HIDDEN, unitGeometry } from "./shared/geometry";
+import { agentVariation, breathScale, headStabilize } from "./animalKinetics";
 import { hash } from "@/lib/island/rng";
 import { SPECIES_DEFS, tuned } from "@/lib/island/species";
 import { geography } from "@/lib/island/terrain";
@@ -207,21 +209,6 @@ const IDLES: Partial<Record<SpeciesId, ClipName[]>> = {
 };
 
 const GEOS: Geo[] = ["sphere", "capsule", "cone", "box", "cyl"];
-function unitGeometry(g: Geo): THREE.BufferGeometry {
-  switch (g) {
-    case "sphere":
-      return new THREE.SphereGeometry(0.5, 10, 8);
-    case "capsule":
-      return new THREE.CapsuleGeometry(0.5, 1, 3, 8).scale(1, 0.5, 1);
-    case "cone":
-      return new THREE.ConeGeometry(0.5, 1, 8);
-    case "box":
-      return new THREE.BoxGeometry(1, 1, 1);
-    case "cyl":
-      return new THREE.CylinderGeometry(0.5, 0.5, 1, 7);
-  }
-}
-
 interface PreparedPart {
   part: Part;
   local: THREE.Matrix4;
@@ -272,7 +259,6 @@ const e = new THREE.Euler();
 const p = new THREE.Vector3();
 const s = new THREE.Vector3();
 const c = new THREE.Color();
-const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const v3 = new THREE.Vector3();
 
 /** Moves an animal's clips along: picks the right one, crossfades, keeps feet planted. */
@@ -386,7 +372,8 @@ function jointRotation(a: Anim, ag: Agent, t: number, gait: string): THREE.Matri
         return rot.makeRotationX(0.6 + Math.sin(t * 3 + ag.id) * 0.12);
       return rot.makeRotationFromEuler(
         e.set(
-          Math.sin((moving ? ph : t * 1.3) + ag.id) * 0.04,
+          Math.sin((moving ? ph : t * 1.3) + ag.id) * 0.04 +
+            (moving ? headStabilize(pose.bodyLean, pose.pelvisLift) : 0),
           Math.sin((moving ? ph * 0.5 : t * 0.8) + ag.id) * 0.1 + pose.headCounterTurn,
           0,
         ),
@@ -1429,7 +1416,10 @@ export function Dinos({ world, getPhase }: { world: WorldState; getPhase: () => 
       q.setFromEuler(e);
       const sink = dead ? Math.max(0, a.deadFor - 10) * 0.05 : 0;
       p.set(a.x, a.y + pose.pelvisLift * lengthOf(a) + (dead ? 0.1 * a.scale : 0) - sink, a.z);
-      s.setScalar(a.scale);
+      const vary = agentVariation(hash(a.id, 97));
+      const still = !dead && (a.state === "idle" || a.state === "nest" || a.state === "graze");
+      const breath = still ? breathScale(t, hash(a.id, 98), lengthOf(a)) : 1;
+      s.set(a.scale * vary.size * breath, a.scale * vary.size * breath, a.scale * vary.size);
       base.compose(p, q, s);
       for (const g of GEOS) {
         const parts = PREPARED[a.sp][g];

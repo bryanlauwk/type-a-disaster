@@ -6,4 +6,6 @@
 - [x] Add environmental contact cues and validate motion rules and ecology regressions
 - [x] Replace clock-driven dinosaur cadence with distance-driven grounded steps
 - [x] Match locomotion clip phases and add turn-aware weight transfer
-- [x] Validate dinosaur gait helpers, ecology regressions, and the live 3D scene
+- [x] Validate dinosaur gait helpers, ecology regressions, and the live 3D scene- [x] Merge shared shape and hidden-slot code across animals, buildings and eruption
+- [x] Add breathing, level-gaze head motion, per-animal variation and colour grading
+- [ ] Footprints, brake-and-settle stops, belly/back shading, wet sheen (not started)

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { unitGeometry } from "./shared/geometry";
 import { hash } from "@/lib/island/rng";
 import { seasonOf } from "@/lib/island/sim";
 import { around } from "@/lib/island/terrain";
@@ -303,21 +304,6 @@ function facingOf(kind: StructureKind, i: number, tiles: Tile[], home: number) {
 }
 
 const GEOS: Geo[] = ["box", "cyl", "cone", "sphere", "torus"];
-function unit(g: Geo) {
-  switch (g) {
-    case "box":
-      return new THREE.BoxGeometry(1, 1, 1);
-    case "cyl":
-      return new THREE.CylinderGeometry(0.5, 0.5, 1, 7);
-    case "cone":
-      return new THREE.ConeGeometry(0.5, 1, 8);
-    case "sphere":
-      return new THREE.SphereGeometry(0.5, 8, 6);
-    case "torus":
-      return new THREE.TorusGeometry(0.5, 0.12, 5, 14);
-  }
-}
-
 const m = new THREE.Matrix4();
 const base = new THREE.Matrix4();
 const local = new THREE.Matrix4();
@@ -333,7 +319,7 @@ const CAP = 2600;
 export function Structures({ world }: { world: WorldState }) {
   const geos = useMemo(
     () =>
-      Object.fromEntries(GEOS.map((g) => [g, unit(g)])) as unknown as Record<
+      Object.fromEntries(GEOS.map((g) => [g, unitGeometry(g, [8, 6])])) as unknown as Record<
         Geo,
         THREE.BufferGeometry
       >,

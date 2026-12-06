@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, N8AO, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode, type BloomEffect } from "postprocessing";
 import { env } from "./env";
 
@@ -26,6 +26,8 @@ export function PostFX() {
         luminanceSmoothing={0.25}
         intensity={0.45}
       />
+      <HueSaturation saturation={0.06} />
+      <BrightnessContrast contrast={0.06} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette offset={0.28} darkness={0.42} />
     </EffectComposer>

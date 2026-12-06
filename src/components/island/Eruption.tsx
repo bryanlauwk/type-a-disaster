@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { HIDDEN } from "./shared/geometry";
 import { hash } from "@/lib/island/rng";
 import { around } from "@/lib/island/terrain";
 import {
@@ -1043,7 +1044,6 @@ const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpE = new THREE.Euler();
 const tmpS = new THREE.Vector3();
-const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export function EruptionSpectacle({
   before,
@@ -1137,7 +1137,7 @@ export function EruptionSpectacle({
       rocks.forEach((b, k) => {
         const s = t - b.t0;
         if (s < 0 || s > b.flight + 6) {
-          rm.setMatrixAt(k, HIDE);
+          rm.setMatrixAt(k, HIDDEN);
           return;
         }
         bombAt(plan, b, s, v1);
